@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Bowling Score Calculator</title>
+</head>
+<body>
+  <h1>Bowling Score Calculator</h1>
+  <p>Type the rolls separated by spaces. Example: 10 3 4 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0</p>
+  <input type="text" id="rolls" size="60">
+  <button onclick="getScore()">Calculate</button>
+  <p id="result"></p>
+  <p><small>This page is a JavaScript port of calculate_score from app.py,
+  because GitHub Pages can only serve static files.
+  See the repository for the Python implementation and tests.</small></p>
+
+  <script>
+    // same algorithm as calculate_score in app.py
+    function calculateScore(rolls) {
+      var score = 0;
+      var firstIndex = 0;
+      for (var frame = 0; frame < 10; frame++) {
+        if (rolls[firstIndex] === 10) {
+          // strike: this frame only used 1 roll, bonus is the next 2 rolls
+          score = score + 10 + rolls[firstIndex + 1] + rolls[firstIndex + 2];
+          firstIndex = firstIndex + 1;
+        } else if (rolls[firstIndex] + rolls[firstIndex + 1] === 10) {
+          // spare: bonus is the next 1 roll
+          score = score + 10 + rolls[firstIndex + 2];
+          firstIndex = firstIndex + 2;
+        } else {
+          // normal frame: just add the 2 rolls
+          score = score + rolls[firstIndex] + rolls[firstIndex + 1];
+          firstIndex = firstIndex + 2;
+        }
+      }
+      return score;
+    }
+
+    function getScore() {
+      var text = document.getElementById("rolls").value;
+      var parts = text.split(" ");
+      var rolls = [];
+      for (var i = 0; i < parts.length; i++) {
+        if (parts[i] !== "") {
+          rolls.push(parseInt(parts[i]));
+        }
+      }
+      var score = calculateScore(rolls);
+      document.getElementById("result").innerText = "Score: " + score;
+    }
+  </script>
+</body>
+</html>

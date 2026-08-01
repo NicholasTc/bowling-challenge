@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Bowling Score Calculator</title>
+</head>
+<body>
+  <h1>Bowling Score Calculator</h1>
+  <p>Type the rolls separated by spaces. Example: 10 3 4 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0</p>
+  <input type="text" id="rolls" size="60">
+  <button onclick="getScore()">Calculate</button>
+  <p id="result"></p>
+
+  <script>
+    function getScore() {
+      var text = document.getElementById("rolls").value;
+      var parts = text.split(" ");
+      var rolls = [];
+      for (var i = 0; i < parts.length; i++) {
+        if (parts[i] !== "") {
+          rolls.push(parseInt(parts[i]));
+        }
+      }
+
+      var request = new XMLHttpRequest();
+      request.open("POST", "/score");
+      request.setRequestHeader("Content-Type", "application/json");
+      request.onload = function () {
+        var data = JSON.parse(request.responseText);
+        document.getElementById("result").innerText = "Score: " + data.score;
+      };
+      request.send(JSON.stringify({ "rolls": rolls }));
+    }
+  </script>
+</body>
+</html>
