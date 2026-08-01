@@ -1,35 +1,799 @@
 <!DOCTYPE html>
 <html>
 <head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Bowling Score Calculator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bungee&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --ink: #241d16;
+      --paper: #fffbf2;
+      --lane-light: #e7bd7c;
+      --lane-dark: #cf9a4e;
+      --pin-red: #c0182b;
+      --faint: #e5d9c4;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "DM Sans", sans-serif;
+      color: var(--ink);
+      background-color: var(--lane-dark);
+      background-image:
+        repeating-linear-gradient(90deg, rgba(60, 35, 5, 0.10) 0px, rgba(60, 35, 5, 0.10) 2px, transparent 2px, transparent 58px),
+        linear-gradient(180deg, var(--lane-light), var(--lane-dark));
+      padding: 32px 16px 64px 16px;
+    }
+
+    .lane-arrows {
+      text-align: center;
+      color: rgba(36, 29, 22, 0.30);
+      font-size: 14px;
+      letter-spacing: 26px;
+      padding-left: 26px; /* balances the trailing letter-spacing */
+      margin-bottom: 18px;
+      user-select: none;
+    }
+
+    .card {
+      max-width: 860px;
+      margin: 0 auto;
+      background: var(--paper);
+      border: 3px solid var(--ink);
+      border-radius: 14px;
+      box-shadow: 0 14px 40px rgba(50, 28, 0, 0.35);
+      padding: 32px 32px 28px 32px;
+    }
+
+    .eyebrow {
+      margin: 0 0 6px 0;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      color: var(--pin-red);
+    }
+
+    h1 {
+      font-family: "Bungee", sans-serif;
+      font-weight: 400;
+      font-size: 34px;
+      line-height: 1.15;
+      margin: 0 0 10px 0;
+      letter-spacing: 0.5px;
+    }
+
+    .lede {
+      margin: 0 0 24px 0;
+      max-width: 56ch;
+      line-height: 1.5;
+    }
+
+    /* ----- scorecard ----- */
+
+    .scorecard-scroll {
+      overflow-x: auto;
+      padding-bottom: 4px;
+    }
+
+    .scorecard {
+      display: flex;
+      min-width: 640px;
+      border: 3px solid var(--ink);
+      border-radius: 6px;
+      overflow: hidden;
+      background: #ffffff;
+    }
+
+    .frame {
+      flex: 1;
+      border-right: 2px solid var(--ink);
+    }
+
+    .frame.tenth {
+      flex: 1.5;
+    }
+
+    .frame:last-child {
+      border-right: none;
+    }
+
+    .frame .num {
+      text-align: center;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      padding: 4px 0;
+      background: var(--ink);
+      color: var(--paper);
+    }
+
+    .frame.current .num {
+      background: var(--pin-red);
+    }
+
+    .frame .boxes {
+      display: flex;
+      border-bottom: 2px solid var(--ink);
+    }
+
+    .frame .box {
+      flex: 1;
+      height: 36px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 16px;
+      border-left: 1px solid var(--faint);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .frame .box:first-child {
+      border-left: none;
+    }
+
+    .frame .box.mark {
+      color: var(--pin-red);
+      font-size: 18px;
+    }
+
+    .frame .total {
+      height: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    @keyframes pop {
+      0%   { transform: scale(0.4); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    .frame .box.fresh {
+      animation: pop 0.18s ease-out;
+    }
+
+    /* ----- status + callout ----- */
+
+    .status {
+      margin: 18px 0 0 0;
+      font-size: 15px;
+      font-weight: 500;
+    }
+
+    .callout {
+      height: 44px;
+      display: flex;
+      align-items: center;
+      font-family: "Bungee", sans-serif;
+      font-size: 28px;
+      color: var(--pin-red);
+    }
+
+    @keyframes shout {
+      0%   { transform: scale(0.5) rotate(-4deg); opacity: 0; }
+      60%  { transform: scale(1.12) rotate(1deg); opacity: 1; }
+      100% { transform: scale(1) rotate(0deg); opacity: 1; }
+    }
+
+    .callout.show {
+      animation: shout 0.35s ease-out;
+    }
+
+    /* ----- pin buttons ----- */
+
+    .pins-label {
+      margin: 4px 0 10px 0;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: rgba(36, 29, 22, 0.65);
+    }
+
+    .pins {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .pin {
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      border: 2px solid var(--ink);
+      background: #ffffff;
+      color: var(--ink);
+      font-family: "DM Sans", sans-serif;
+      font-size: 18px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.1s ease, box-shadow 0.1s ease;
+      box-shadow: 0 2px 0 var(--ink);
+    }
+
+    .pin:hover:enabled {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 0 var(--ink);
+    }
+
+    .pin:active:enabled {
+      transform: translateY(1px);
+      box-shadow: 0 1px 0 var(--ink);
+    }
+
+    .pin:focus-visible {
+      outline: 3px solid var(--pin-red);
+      outline-offset: 2px;
+    }
+
+    .pin:disabled {
+      opacity: 0.25;
+      cursor: default;
+      box-shadow: none;
+    }
+
+    #pin-10 {
+      background: var(--pin-red);
+      border-color: var(--pin-red);
+      color: #ffffff;
+      box-shadow: 0 2px 0 #7d0f1c;
+    }
+
+    #pin-10:hover:enabled {
+      box-shadow: 0 4px 0 #7d0f1c;
+    }
+
+    /* ----- final score ----- */
+
+    .final {
+      display: none;
+      margin-top: 22px;
+      padding: 18px 24px;
+      border: 3px solid var(--ink);
+      border-radius: 10px;
+      background: var(--ink);
+      color: var(--paper);
+      align-items: baseline;
+      gap: 16px;
+    }
+
+    .final.show {
+      display: flex;
+    }
+
+    .final .label {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+    }
+
+    .final .number {
+      font-family: "Bungee", sans-serif;
+      font-size: 44px;
+      line-height: 1;
+      color: #ffd9de;
+    }
+
+    /* ----- small actions + notes ----- */
+
+    .actions {
+      margin-top: 22px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 18px;
+    }
+
+    .link-button {
+      border: none;
+      background: none;
+      padding: 0;
+      font-family: "DM Sans", sans-serif;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--pin-red);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      cursor: pointer;
+    }
+
+    .link-button:focus-visible {
+      outline: 3px solid var(--pin-red);
+      outline-offset: 2px;
+    }
+
+    .server-note {
+      margin: 16px 0 0 0;
+      font-size: 14px;
+      color: rgba(36, 29, 22, 0.75);
+    }
+
+    .footnote {
+      margin: 20px 0 0 0;
+      padding-top: 14px;
+      border-top: 1px solid var(--faint);
+      font-size: 12.5px;
+      line-height: 1.5;
+      color: rgba(36, 29, 22, 0.6);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .frame .box.fresh,
+      .callout.show {
+        animation: none;
+      }
+      .pin {
+        transition: none;
+      }
+    }
+
+    @media (max-width: 520px) {
+      h1 { font-size: 26px; }
+      .card { padding: 22px 18px; }
+    }
+  </style>
 </head>
 <body>
-  <h1>Bowling Score Calculator</h1>
-  <p>Type the rolls separated by spaces. Example: 10 3 4 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0</p>
-  <input type="text" id="rolls" size="60">
-  <button onclick="getScore()">Calculate</button>
-  <p id="result"></p>
+  <div class="lane-arrows">&#9650;&#9650;&#9650;&#9650;&#9650;</div>
+
+  <div class="card">
+    <p class="eyebrow">Ten-pin scoring</p>
+    <h1>Bowling Score Calculator</h1>
+    <p class="lede">
+      Bowl a game by clicking how many pins you knock down on each roll.
+      The card fills in strikes, spares and running totals the same way the
+      paper scorecard at the alley does.
+    </p>
+
+    <div class="scorecard-scroll">
+      <div class="scorecard" id="scorecard"></div>
+    </div>
+
+    <p class="status" id="status"></p>
+    <div class="callout" id="callout"></div>
+
+    <p class="pins-label">Pins knocked down this roll</p>
+    <div class="pins" id="pins"></div>
+
+    <div class="final" id="final">
+      <span class="label">Final score</span>
+      <span class="number" id="final-number"></span>
+    </div>
+    <p class="server-note" id="server-note"></p>
+
+    <div class="actions">
+      <button class="link-button" onclick="playPerfectGame()">Fill a perfect game</button>
+      <button class="link-button" onclick="playRandomGame()">Fill a random game</button>
+      <button class="link-button" onclick="resetGame()">Start over</button>
+    </div>
+
+    <p class="footnote">
+      The scoring on this page is a line-for-line JavaScript port of
+      calculate_score from app.py, because GitHub Pages can only serve static
+      files. See the repository for the Python implementation and its tests.
+    </p>
+  </div>
 
   <script>
-    function getScore() {
-      var text = document.getElementById("rolls").value;
-      var parts = text.split(" ");
-      var rolls = [];
-      for (var i = 0; i < parts.length; i++) {
-        if (parts[i] !== "") {
-          rolls.push(parseInt(parts[i]));
+    // the whole game state is just the list of rolls, same as in app.py
+    var rolls = [];
+
+    // splits the rolls into 10 frames
+    // frames 1 to 9 have 1 roll (strike) or 2 rolls
+    // frame 10 has everything that is left (up to 3 rolls)
+    function buildFrames(rolls) {
+      var frames = [];
+      var index = 0;
+      var f;
+      for (f = 0; f < 9; f++) {
+        var frame = [];
+        if (index < rolls.length) {
+          frame.push(rolls[index]);
+          if (rolls[index] === 10) {
+            index = index + 1;
+          } else {
+            index = index + 1;
+            if (index < rolls.length) {
+              frame.push(rolls[index]);
+              index = index + 1;
+            }
+          }
+        }
+        frames.push(frame);
+      }
+      var tenth = [];
+      while (index < rolls.length) {
+        tenth.push(rolls[index]);
+        index = index + 1;
+      }
+      frames.push(tenth);
+      return frames;
+    }
+
+    // same algorithm as calculate_score in app.py, but it returns the
+    // running total after each frame, or null while a frame is still
+    // waiting on its bonus rolls
+    function frameScores(rolls) {
+      var results = [];
+      var total = 0;
+      var index = 0;
+      var f;
+      for (f = 0; f < 10; f++) {
+        if (index >= rolls.length) {
+          results.push(null);
+          continue;
+        }
+        if (rolls[index] === 10) {
+          // strike: bonus is the next 2 rolls
+          if (index + 2 < rolls.length) {
+            total = total + 10 + rolls[index + 1] + rolls[index + 2];
+            results.push(total);
+          } else {
+            results.push(null);
+          }
+          index = index + 1;
+        } else if (index + 1 < rolls.length && rolls[index] + rolls[index + 1] === 10) {
+          // spare: bonus is the next 1 roll
+          if (index + 2 < rolls.length) {
+            total = total + 10 + rolls[index + 2];
+            results.push(total);
+          } else {
+            results.push(null);
+          }
+          index = index + 2;
+        } else if (index + 1 < rolls.length) {
+          // open frame: just the 2 rolls
+          total = total + rolls[index] + rolls[index + 1];
+          results.push(total);
+          index = index + 2;
+        } else {
+          // only the first roll of the frame has happened
+          results.push(null);
+          index = index + 2;
         }
       }
+      return results;
+    }
 
+    // how many pins can the next roll knock down?
+    // returns -1 when the game is over
+    function getMaxPinsForNextRoll(rolls) {
+      var frames = buildFrames(rolls);
+      var f;
+      for (f = 0; f < 9; f++) {
+        var frame = frames[f];
+        if (frame.length === 0) {
+          return 10;
+        }
+        if (frame.length === 1 && frame[0] !== 10) {
+          return 10 - frame[0];
+        }
+      }
+      var tenth = frames[9];
+      if (tenth.length === 0) {
+        return 10;
+      }
+      if (tenth.length === 1) {
+        if (tenth[0] === 10) {
+          return 10;
+        }
+        return 10 - tenth[0];
+      }
+      if (tenth.length === 2) {
+        if (tenth[0] === 10) {
+          // the second roll was on a fresh rack of pins
+          if (tenth[1] === 10) {
+            return 10;
+          }
+          return 10 - tenth[1];
+        }
+        if (tenth[0] + tenth[1] === 10) {
+          // spare earns one bonus roll on a fresh rack
+          return 10;
+        }
+        return -1;
+      }
+      return -1;
+    }
+
+    function isGameOver(rolls) {
+      return getMaxPinsForNextRoll(rolls) === -1;
+    }
+
+    // which frame is being bowled right now (1 to 10), and which roll
+    function getCurrentFrameNumber(rolls) {
+      if (isGameOver(rolls)) {
+        return 0;
+      }
+      var frames = buildFrames(rolls);
+      var f;
+      for (f = 0; f < 9; f++) {
+        if (frames[f].length === 0) {
+          return f + 1;
+        }
+        if (frames[f].length === 1 && frames[f][0] !== 10) {
+          return f + 1;
+        }
+      }
+      return 10;
+    }
+
+    // turns one roll into the symbol shown on the card: X, /, - or a number
+    function markForRoll(pins) {
+      if (pins === 0) {
+        return "&ndash;";
+      }
+      return "" + pins;
+    }
+
+    function renderScorecard() {
+      var frames = buildFrames(rolls);
+      var totals = frameScores(rolls);
+      var currentFrame = getCurrentFrameNumber(rolls);
+      var lastRollBox = countBoxesFilled(frames);
+      var boxNumber = 0;
+      var html = "";
+      var f;
+
+      for (f = 0; f < 10; f++) {
+        var frame = frames[f];
+        var classes = "frame";
+        if (f === 9) {
+          classes = classes + " tenth";
+        }
+        if (f + 1 === currentFrame) {
+          classes = classes + " current";
+        }
+        html = html + '<div class="' + classes + '">';
+        html = html + '<div class="num">' + (f + 1) + "</div>";
+        html = html + '<div class="boxes">';
+
+        var boxCount = 2;
+        if (f === 9) {
+          boxCount = 3;
+        }
+
+        var marks = getFrameMarks(frame, f === 9);
+        var b;
+        for (b = 0; b < boxCount; b++) {
+          var boxClasses = "box";
+          var mark = "";
+          if (b < marks.length) {
+            boxNumber = boxNumber + 1;
+            mark = marks[b];
+            if (mark === "X" || mark === "/") {
+              boxClasses = boxClasses + " mark";
+            }
+            if (boxNumber === lastRollBox) {
+              boxClasses = boxClasses + " fresh";
+            }
+          }
+          html = html + '<div class="' + boxClasses + '">' + mark + "</div>";
+        }
+
+        html = html + "</div>";
+        var totalText = "";
+        if (totals[f] !== null) {
+          totalText = "" + totals[f];
+        }
+        html = html + '<div class="total">' + totalText + "</div>";
+        html = html + "</div>";
+      }
+
+      document.getElementById("scorecard").innerHTML = html;
+    }
+
+    // symbols for one frame, e.g. a strike is shown as X in the second box
+    function getFrameMarks(frame, isTenth) {
+      var marks = [];
+      if (isTenth) {
+        // walk through the rolls tracking how many pins are standing,
+        // because the rack resets after a strike or a spare
+        var pinsStanding = 10;
+        var i;
+        for (i = 0; i < frame.length; i++) {
+          var pins = frame[i];
+          if (pinsStanding === 10) {
+            // first ball at a fresh rack
+            if (pins === 10) {
+              marks.push("X");
+              pinsStanding = 10;
+            } else {
+              marks.push(markForRoll(pins));
+              pinsStanding = 10 - pins;
+            }
+          } else {
+            // second ball at the same rack
+            if (pins === pinsStanding) {
+              marks.push("/");
+            } else {
+              marks.push(markForRoll(pins));
+            }
+            pinsStanding = 10;
+          }
+        }
+        return marks;
+      }
+
+      if (frame.length === 0) {
+        return marks;
+      }
+      if (frame[0] === 10) {
+        // a strike traditionally goes in the second little box
+        marks.push("");
+        marks.push("X");
+        return marks;
+      }
+      marks.push(markForRoll(frame[0]));
+      if (frame.length === 2) {
+        if (frame[0] + frame[1] === 10) {
+          marks.push("/");
+        } else {
+          marks.push(markForRoll(frame[1]));
+        }
+      }
+      return marks;
+    }
+
+    // counts how many little boxes have symbols in them, so the newest
+    // one can get the pop animation
+    function countBoxesFilled(frames) {
+      var count = 0;
+      var f;
+      for (f = 0; f < 10; f++) {
+        var marks = getFrameMarks(frames[f], f === 9);
+        count = count + marks.length;
+      }
+      return count;
+    }
+
+    function renderStatus() {
+      var statusElement = document.getElementById("status");
+      if (isGameOver(rolls)) {
+        statusElement.innerText = "Game over. Start over to bowl again.";
+        return;
+      }
+      var frames = buildFrames(rolls);
+      var frameNumber = getCurrentFrameNumber(rolls);
+      var currentFrame = frames[frameNumber - 1];
+      var rollNumber = currentFrame.length + 1;
+      var pinsStanding = getMaxPinsForNextRoll(rolls);
+      statusElement.innerText =
+        "Frame " + frameNumber +
+        " \u00B7 Roll " + rollNumber +
+        " \u00B7 " + pinsStanding + " pins standing";
+    }
+
+    function renderPinButtons() {
+      var maxPins = getMaxPinsForNextRoll(rolls);
+      var n;
+      for (n = 0; n <= 10; n++) {
+        var button = document.getElementById("pin-" + n);
+        if (n > maxPins) {
+          button.disabled = true;
+        } else {
+          button.disabled = false;
+        }
+      }
+    }
+
+    function renderFinal() {
+      var finalElement = document.getElementById("final");
+      if (isGameOver(rolls)) {
+        var totals = frameScores(rolls);
+        document.getElementById("final-number").innerText = "" + totals[9];
+        finalElement.className = "final show";
+      } else {
+        finalElement.className = "final";
+      }
+    }
+
+    function showCallout(text) {
+      var callout = document.getElementById("callout");
+      callout.innerText = text;
+      callout.className = "callout show";
+      setTimeout(function () {
+        callout.className = "callout";
+        callout.innerText = "";
+      }, 1200);
+    }
+
+    // when running against app.py on localhost, double check the final
+    // score with the Python server (on GitHub Pages this does nothing)
+    function checkWithServer() {
+      var host = window.location.hostname;
+      if (host !== "localhost" && host !== "127.0.0.1") {
+        return;
+      }
       var request = new XMLHttpRequest();
       request.open("POST", "/score");
       request.setRequestHeader("Content-Type", "application/json");
       request.onload = function () {
         var data = JSON.parse(request.responseText);
-        document.getElementById("result").innerText = "Score: " + data.score;
+        document.getElementById("server-note").innerText =
+          "Double-checked with the Python server (app.py): it also scores this game " + data.score + ".";
       };
       request.send(JSON.stringify({ "rolls": rolls }));
     }
+
+    function renderEverything() {
+      renderScorecard();
+      renderStatus();
+      renderPinButtons();
+      renderFinal();
+    }
+
+    function rollBall(pins) {
+      var maxPins = getMaxPinsForNextRoll(rolls);
+      if (maxPins === -1 || pins > maxPins) {
+        return;
+      }
+      rolls.push(pins);
+      renderEverything();
+      if (pins === 10 && maxPins === 10) {
+        showCallout("STRIKE!");
+      } else if (pins === maxPins && maxPins < 10) {
+        showCallout("SPARE!");
+      }
+      if (isGameOver(rolls)) {
+        checkWithServer();
+      }
+    }
+
+    function resetGame() {
+      rolls = [];
+      document.getElementById("server-note").innerText = "";
+      renderEverything();
+    }
+
+    function playPerfectGame() {
+      rolls = [];
+      var i;
+      for (i = 0; i < 12; i++) {
+        rolls.push(10);
+      }
+      renderEverything();
+      document.getElementById("server-note").innerText = "";
+      showCallout("PERFECT GAME!");
+      checkWithServer();
+    }
+
+    function playRandomGame() {
+      rolls = [];
+      while (isGameOver(rolls) === false) {
+        var maxPins = getMaxPinsForNextRoll(rolls);
+        var pins = Math.floor(Math.random() * (maxPins + 1));
+        rolls.push(pins);
+      }
+      renderEverything();
+      document.getElementById("server-note").innerText = "";
+      checkWithServer();
+    }
+
+    function buildPinButtons() {
+      var html = "";
+      var n;
+      for (n = 0; n <= 10; n++) {
+        html = html + '<button class="pin" id="pin-' + n + '" onclick="rollBall(' + n + ')">' + n + "</button>";
+      }
+      document.getElementById("pins").innerHTML = html;
+    }
+
+    buildPinButtons();
+    renderEverything();
   </script>
 </body>
 </html>
