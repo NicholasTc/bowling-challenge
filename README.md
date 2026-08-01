@@ -6,7 +6,7 @@ Takes the rolls of a single game of ten-pin bowling and returns the final score.
 
 The calculator can be tried in the browser here (GitHub Pages):
 
-https://nicholastc.github.io/bowling-score-calculator/
+https://nicholastc.github.io/bowling-challenge/
 
 Note: GitHub Pages can only serve static files, so the demo page uses a direct
 JavaScript port of the same algorithm. The real implementation is in `app.py`.
